@@ -22,9 +22,3 @@ python -m venv .venv
 pip install -r requirements.txt
 pytest -v
 uvicorn backend.main:app --reload
-
-
-## Live Demo
-- **Web App (Split-Screen & Mobile PWA):** https://goldenroute-30v7.onrender.com/
-- **API Docs (FastAPI Swagger):** https://goldenroute-30v7.onrender.com/docs
-> *Note: Hosted on Render Free Tier — the first load after inactivity may take 30–45 seconds to wake up.*
