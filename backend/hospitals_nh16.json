@@ -1,0 +1,182 @@
+[
+  {
+    "id": "HOSP-AIIMS-BBSR",
+    "name": "AIIMS Bhubaneswar Trauma Centre",
+    "type": "Level-1 Trauma Centre",
+    "corridor": "NH-16 Bhubaneswar-Khordha",
+    "lat": 20.2314,
+    "lon": 85.7751,
+    "phone": "0674-2476789",
+    "capabilities": {
+      "ct_scan": true,
+      "icu": true,
+      "blood_bank": true,
+      "emergency_24x7": true,
+      "xray_ortho": true,
+      "neurosurgery": true
+    },
+    "load_status": "GREEN"
+  },
+  {
+    "id": "HOSP-SUM-BBSR",
+    "name": "IMS & SUM Hospital, Bhubaneswar",
+    "type": "Level-1 Trauma & Tertiary Care",
+    "corridor": "NH-16 Bhubaneswar",
+    "lat": 20.2858,
+    "lon": 85.7725,
+    "phone": "0674-2386281",
+    "capabilities": {
+      "ct_scan": true,
+      "icu": true,
+      "blood_bank": true,
+      "emergency_24x7": true,
+      "xray_ortho": true,
+      "neurosurgery": true
+    },
+    "load_status": "GREEN"
+  },
+  {
+    "id": "HOSP-CAPITAL-BBSR",
+    "name": "Capital Hospital, Bhubaneswar",
+    "type": "Level-2 Public Hospital",
+    "corridor": "NH-16 Bhubaneswar",
+    "lat": 20.2602,
+    "lon": 85.8256,
+    "phone": "0674-2391983",
+    "capabilities": {
+      "ct_scan": true,
+      "icu": true,
+      "blood_bank": true,
+      "emergency_24x7": true,
+      "xray_ortho": true,
+      "neurosurgery": false
+    },
+    "load_status": "GREEN"
+  },
+  {
+    "id": "HOSP-KIMS-BBSR",
+    "name": "KIMS Medical College & Hospital",
+    "type": "Level-1 Trauma & Tertiary Care",
+    "corridor": "NH-16 North Bhubaneswar",
+    "lat": 20.3520,
+    "lon": 85.8138,
+    "phone": "0674-2725472",
+    "capabilities": {
+      "ct_scan": true,
+      "icu": true,
+      "blood_bank": true,
+      "emergency_24x7": true,
+      "xray_ortho": true,
+      "neurosurgery": true
+    },
+    "load_status": "GREEN"
+  },
+  {
+    "id": "HOSP-SCB-CTC",
+    "name": "SCB Medical College & Hospital, Cuttack",
+    "type": "Level-1 Apex Trauma Centre",
+    "corridor": "NH-16 Cuttack",
+    "lat": 20.4714,
+    "lon": 85.8906,
+    "phone": "0671-2414355",
+    "capabilities": {
+      "ct_scan": true,
+      "icu": true,
+      "blood_bank": true,
+      "emergency_24x7": true,
+      "xray_ortho": true,
+      "neurosurgery": true
+    },
+    "load_status": "GREEN"
+  },
+  {
+    "id": "HOSP-DHH-KHRD",
+    "name": "District Headquarters Hospital, Khordha",
+    "type": "District Hospital (Surgical/Ortho)",
+    "corridor": "NH-16 Khordha",
+    "lat": 20.1846,
+    "lon": 85.6223,
+    "phone": "06755-220144",
+    "capabilities": {
+      "ct_scan": false,
+      "icu": false,
+      "blood_bank": true,
+      "emergency_24x7": true,
+      "xray_ortho": true,
+      "neurosurgery": false
+    },
+    "load_status": "GREEN"
+  },
+  {
+    "id": "HOSP-CHC-JATNI",
+    "name": "Jatni Community Health Centre (CHC)",
+    "type": "Rural CHC (Basic Stabilisation)",
+    "corridor": "NH-16 Pitapalli-Jatni",
+    "lat": 20.1605,
+    "lon": 85.7068,
+    "phone": "0674-2490220",
+    "capabilities": {
+      "ct_scan": false,
+      "icu": false,
+      "blood_bank": false,
+      "emergency_24x7": true,
+      "xray_ortho": false,
+      "neurosurgery": false
+    },
+    "load_status": "GREEN"
+  },
+  {
+    "id": "HOSP-PHC-PHULNAKHARA",
+    "name": "Phulnakhara Rural PHC",
+    "type": "Rural Primary Health Centre",
+    "corridor": "NH-16 Bhubaneswar-Cuttack",
+    "lat": 20.3715,
+    "lon": 85.8878,
+    "phone": "0671-2856108",
+    "capabilities": {
+      "ct_scan": false,
+      "icu": false,
+      "blood_bank": false,
+      "emergency_24x7": false,
+      "xray_ortho": false,
+      "neurosurgery": false
+    },
+    "load_status": "GREEN"
+  },
+  {
+    "id": "HOSP-CHC-BALIANTA",
+    "name": "Balianta Community Health Centre (CHC)",
+    "type": "Rural CHC (Basic Stabilisation)",
+    "corridor": "NH-16 East",
+    "lat": 20.3132,
+    "lon": 85.8856,
+    "phone": "0674-2462108",
+    "capabilities": {
+      "ct_scan": false,
+      "icu": false,
+      "blood_bank": false,
+      "emergency_24x7": true,
+      "xray_ortho": false,
+      "neurosurgery": false
+    },
+    "load_status": "GREEN"
+  },
+  {
+    "id": "HOSP-CHC-TANGI",
+    "name": "Tangi Community Health Centre (CHC)",
+    "type": "Rural CHC (Highway First Aid)",
+    "corridor": "NH-16 Tangi-Khordha",
+    "lat": 19.9278,
+    "lon": 85.3945,
+    "phone": "06756-254108",
+    "capabilities": {
+      "ct_scan": false,
+      "icu": false,
+      "blood_bank": false,
+      "emergency_24x7": true,
+      "xray_ortho": false,
+      "neurosurgery": false
+    },
+    "load_status": "GREEN"
+  }
+]
