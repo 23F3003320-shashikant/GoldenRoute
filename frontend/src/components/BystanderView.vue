@@ -588,7 +588,37 @@ watch(
             </li>
           </ol>
         </div>
+        <!-- Govt Cashless Treatment & Financial Relief Card -->
+        <div
+          v-if="routeResult.good_samaritan_receipt.govt_financial_aid"
+          class="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 space-y-2.5"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-emerald-900 dark:text-emerald-300">
+              Paison ki Chinta Nahi — Govt. Financial Aid
+            </span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-600 text-white">
+              MoRTH India
+            </span>
+          </div>
 
+          <div class="space-y-2">
+            <div
+              v-for="(aid, idx) in routeResult.good_samaritan_receipt.govt_financial_aid"
+              :key="idx"
+              class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-2.5"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-zinc-950 dark:text-zinc-50">{{ aid.title }}</span>
+                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 shrink-0">
+                  {{ aid.badge }}
+                </span>
+              </div>
+              <p class="text-[11px] text-zinc-600 dark:text-zinc-400 mt-1 leading-snug">{{ aid.detail }}</p>
+            </div>
+          </div>
+        </div>
+        
         <!-- MoRTH Good Samaritan Protection Card -->
         <div class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50 p-4 space-y-2.5">
           <div class="flex items-center justify-between gap-2">

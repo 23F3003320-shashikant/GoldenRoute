@@ -115,11 +115,28 @@ def generate_good_samaritan_receipt(lat: float, lon: float, tier: str, hospital_
     return {
         "incident_id": incident_id,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "law_reference": "Motor Vehicles (Amendment) Act, 2019 — Section 134A & MoRTH Good Samaritan Rules (2020)",
+        "law_reference": "Motor Vehicles (Amendment) Act, 2019 — Section 134A & MoRTH Schemes",
         "protections": [
             "No civil or criminal liability for assisting an accident victim in good faith.",
-            "Police and hospitals cannot compel you to reveal personal details, pay registration fees, or stay at the hospital.",
-            "Eligible for the MoRTH Rah-Veer (Good Samaritan) acknowledgement and official digital handover record.",
+            "Hospitals and police cannot force you to pay registration fees, deposit money, or stay back.",
+            "Official timestamped digital handover receipt for MoRTH Rah-Veer acknowledgement.",
+        ],
+        "govt_financial_aid": [
+            {
+                "title": "Cashless Treatment (Up to ₹1.5 Lakh)",
+                "badge": "Victim Cover",
+                "detail": "MoRTH Cashless Treatment Scheme (MV Act Sec 162): Accident ke 7 din tak designated hospitals mein ₹1.5 Lakh tak free cashless ilaaj.",
+            },
+            {
+                "title": "Rah-Veer Good Samaritan Award (₹25,000)",
+                "badge": "Helper Reward",
+                "detail": "Golden Hour mein serious victim ko hospital pahunchane wale madadgaar ko MoRTH ki taraf se ₹25,000 cash reward + certificate.",
+            },
+            {
+                "title": "Hit-and-Run Relief (₹50,000 – ₹2 Lakh)",
+                "badge": "Emergency Aid",
+                "detail": "MV Act Sec 161: Hit-and-run case mein grievous injury par ₹50,000 aur death par ₹2 Lakh tak government compensation.",
+            },
         ],
         "gps": f"{lat:.5f}, {lon:.5f}",
         "triage_tier": tier,
