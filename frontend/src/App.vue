@@ -4,8 +4,8 @@ import BystanderView from "./components/BystanderView.vue";
 import ERConsoleView from "./components/ERConsoleView.vue";
 import { fetchPresets, fetchHospitals, createERWebSocket } from "./services/api";
 
-const viewMode = ref("split"); // 'split' | 'bystander' | 'er'
-const isDark = ref(false); // Clean shadcn light mode by default
+const viewMode = ref("split"); // Desktop: 'split', Mobile: auto-switches to 'bystander'
+const isDark = ref(false);
 const presets = ref([]);
 const hospitals = ref([]);
 const dispatches = ref([]);
@@ -43,6 +43,11 @@ function handleSocketMessage(msg) {
 }
 
 onMounted(async () => {
+  // Mobile screen par seedha clean 1-screen Responder app kholein
+  if (window.innerWidth < 1024) {
+    viewMode.value = "bystander";
+  }
+
   const [p, h] = await Promise.all([fetchPresets(), fetchHospitals()]);
   presets.value = p;
   hospitals.value = h;
@@ -57,63 +62,67 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="h-screen flex flex-col bg-zinc-50 dark:bg-zinc-950 text-zinc-950 dark:text-zinc-50">
-    <!-- Clean shadcn Top Navbar -->
-    <header class="h-14 px-4 lg:px-6 bg-white dark:bg-zinc-950 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-4 shrink-0">
-      <div class="flex items-center gap-2.5 min-w-0">
+  <div class="h-[100dvh] flex flex-col bg-zinc-50 dark:bg-zinc-950 text-zinc-950 dark:text-zinc-50">
+    <!-- Mobile-friendly Compact Header -->
+    <header class="h-14 px-3 lg:px-6 bg-white dark:bg-zinc-950 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
         <div class="w-8 h-8 rounded-md bg-zinc-900 dark:bg-zinc-50 text-white dark:text-zinc-950 flex items-center justify-center font-bold text-xs shrink-0">
           GR
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-              GoldenRoute
-            </h1>
-            <span class="hidden sm:inline-flex items-center rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 px-2 py-0.5 text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
-              NH-16 Trauma Routing
-            </span>
-          </div>
+          <h1 class="text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 leading-none">
+            GoldenRoute
+          </h1>
+          <span class="text-[10px] text-zinc-500 dark:text-zinc-400 hidden sm:inline">
+            Golden Hour Trauma Routing
+          </span>
         </div>
       </div>
 
-      <!-- Center: shadcn Segmented Tabs -->
-      <div class="inline-flex h-9 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-900 p-1 text-zinc-500 dark:text-zinc-400">
+      <!-- Segmented View Switcher -->
+      <div class="inline-flex h-8 items-center rounded-lg bg-zinc-100 dark:bg-zinc-900 p-0.5 text-zinc-500 dark:text-zinc-400">
         <button
           @click="viewMode = 'split'"
           :class="viewMode === 'split' ? 'bg-white dark:bg-zinc-950 text-zinc-950 dark:text-zinc-50 shadow-sm' : 'hover:text-zinc-900 dark:hover:text-zinc-200'"
-          class="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition-all"
+          class="hidden lg:inline-flex items-center rounded-md px-2.5 py-1 text-xs font-medium transition-all"
         >
           Split View
         </button>
         <button
           @click="viewMode = 'bystander'"
           :class="viewMode === 'bystander' ? 'bg-white dark:bg-zinc-950 text-zinc-950 dark:text-zinc-50 shadow-sm' : 'hover:text-zinc-900 dark:hover:text-zinc-200'"
-          class="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition-all"
+          class="inline-flex items-center rounded-md px-2.5 py-1 text-xs font-medium transition-all"
         >
-          Responder PWA
+          108 App
         </button>
         <button
           @click="viewMode = 'er'"
           :class="viewMode === 'er' ? 'bg-white dark:bg-zinc-950 text-zinc-950 dark:text-zinc-50 shadow-sm' : 'hover:text-zinc-900 dark:hover:text-zinc-200'"
-          class="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition-all"
+          class="inline-flex items-center rounded-md px-2.5 py-1 text-xs font-medium transition-all"
         >
           ER Console
+          <span
+            v-if="dispatches.length > 0"
+            class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-red-600 text-white"
+          >
+            {{ dispatches.length }}
+          </span>
         </button>
       </div>
 
-      <!-- Right: Live Indicator + Theme Toggle -->
-      <div class="flex items-center gap-2 shrink-0">
-        <div class="hidden md:inline-flex items-center gap-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
-          <span
-            :class="wsConnected ? 'bg-emerald-500' : 'bg-red-500'"
-            class="h-2 w-2 rounded-full"
-          ></span>
-          {{ wsConnected ? "ER Sync Live" : "Offline" }}
-        </div>
+      <!-- Live Dot + Theme Toggle -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span
+          :title="wsConnected ? 'ER Sync Live' : 'Offline'"
+          class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2 py-1 text-[11px] font-medium text-zinc-700 dark:text-zinc-300"
+        >
+          <span :class="wsConnected ? 'bg-emerald-500' : 'bg-red-500'" class="h-2 w-2 rounded-full"></span>
+          <span class="hidden sm:inline">{{ wsConnected ? "Live" : "Offline" }}</span>
+        </span>
 
         <button
           @click="toggleTheme"
-          title="Toggle theme"
+          title="Toggle light/dark mode"
           class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-300 transition-colors"
         >
           <svg v-if="!isDark" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -127,10 +136,10 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <!-- Main Workspace -->
-    <main class="flex-1 min-h-0 p-3 lg:p-4">
+    <!-- Main Container -->
+    <main class="flex-1 min-h-0 p-2 sm:p-3 lg:p-4">
       <div
-        :class="viewMode === 'split' ? 'grid grid-cols-1 lg:grid-cols-2 gap-4 h-full' : 'h-full max-w-3xl mx-auto'"
+        :class="viewMode === 'split' ? 'grid grid-cols-1 lg:grid-cols-2 gap-4 h-full' : 'h-full max-w-lg mx-auto'"
       >
         <BystanderView
           v-if="viewMode === 'split' || viewMode === 'bystander'"
