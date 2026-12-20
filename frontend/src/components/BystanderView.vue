@@ -7,12 +7,13 @@ const props = defineProps({
   presets: { type: Array, required: true },
   loadVersion: { type: Number, default: 0 },
   acknowledgedIds: { type: Array, default: () => [] },
+  isDark: { type: Boolean, default: false },
 });
 
 const selectedPresetId = ref("nh16_pitapalli");
 const crashLat = ref(20.1950);
 const crashLon = ref(85.7020);
-const gpsStatus = ref("NH-16 Rural Corridor Preset Locked");
+const gpsStatus = ref("NH-16 Rural Corridor Preset");
 
 const unconscious = ref(false);
 const heavyBleeding = ref(true);
@@ -21,6 +22,7 @@ const breathingTrouble = ref(false);
 const deepWoundOrFracture = ref(false);
 const skippedInPanic = ref(false);
 
+const activeSubTab = ref("map"); // 'map' | 'firstaid' | 'legal'
 const loading = ref(false);
 const dispatching = ref(false);
 const voiceListening = ref(false);
@@ -40,19 +42,19 @@ function applyPreset() {
 
 function captureLiveGps() {
   if (!navigator.geolocation) {
-    gpsStatus.value = "Geolocation unavailable; using preset GPS.";
+    gpsStatus.value = "Geolocation unavailable; using preset coordinates.";
     return;
   }
-  gpsStatus.value = "Locking device GPS...";
+  gpsStatus.value = "Detecting device GPS...";
   navigator.geolocation.getCurrentPosition(
     (pos) => {
       crashLat.value = Number(pos.coords.latitude.toFixed(5));
       crashLon.value = Number(pos.coords.longitude.toFixed(5));
-      gpsStatus.value = `Live GPS Locked (${crashLat.value}, ${crashLon.value})`;
+      gpsStatus.value = `Live GPS (${crashLat.value}, ${crashLon.value})`;
       runRouting();
     },
     () => {
-      gpsStatus.value = "GPS permission denied; keeping NH-16 corridor coordinates.";
+      gpsStatus.value = "GPS denied; using NH-16 corridor preset.";
     },
     { timeout: 6000 }
   );
@@ -61,18 +63,18 @@ function captureLiveGps() {
 function startVoiceTriage() {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
-    window.alert("Web Speech API works best in Chrome/Edge. You can tap the visual triage cards directly.");
+    window.alert("Voice input works in Chrome or Edge. You can tap the checkboxes directly.");
     return;
   }
   const rec = new SpeechRec();
   rec.lang = "en-IN";
   rec.interimResults = false;
   voiceListening.value = true;
-  voiceTranscript.value = "Listening (say: head injury, bleeding, unconscious, breathing)...";
+  voiceTranscript.value = "Listening... say head injury, bleeding, unconscious, or breathing.";
 
   rec.onresult = (event) => {
     const text = event.results[0][0].transcript.toLowerCase();
-    voiceTranscript.value = `Voice captured: "${text}"`;
+    voiceTranscript.value = `Heard: "${text}"`;
     skippedInPanic.value = false;
     if (/(unconscious|behosh|not responding|faint)/.test(text)) unconscious.value = true;
     if (/(bleed|blood|khoon)/.test(text)) heavyBleeding.value = true;
@@ -136,7 +138,7 @@ async function sendPreArrivalAlert() {
   try {
     const res = await dispatchEmergency({
       ...buildPayload(),
-      caller_note: `NH-16 Bystander / 108 Unit (${gpsStatus.value})`,
+      caller_note: `NH-16 Responder (${gpsStatus.value})`,
     });
     routeResult.value = res;
     lastDispatchedId.value = res.dispatch.dispatch_id;
@@ -164,307 +166,332 @@ watch(
 </script>
 
 <template>
-  <section class="h-full flex flex-col bento-glass rounded-3xl overflow-hidden">
-    <!-- Panel Header -->
-    <div class="px-5 py-3.5 border-b border-white/[0.07] bg-white/[0.02] flex items-center justify-between gap-3 shrink-0">
-      <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">
-            Field / 108 PWA
-          </span>
-          <h2 class="text-sm font-bold text-white truncate">1-Tap SOS &amp; Rapid Trauma Triage</h2>
-        </div>
-        <p class="text-[11px] text-slate-400 truncate mt-0.5">{{ gpsStatus }}</p>
+  <section class="h-full flex flex-col rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-sm overflow-hidden">
+    <!-- Card Header -->
+    <div class="px-5 py-3.5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3 shrink-0">
+      <div>
+        <h2 class="text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+          Crash Triage &amp; Routing
+        </h2>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400">
+          Select injuries to route straight to a capable trauma centre.
+        </p>
       </div>
-
       <button
         @click="captureLiveGps"
-        class="px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-white/[0.05] hover:bg-white/[0.1] text-sky-300 border border-white/[0.1] flex items-center gap-1.5 shrink-0 transition"
+        class="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-xs font-medium text-zinc-900 dark:text-zinc-100 transition-colors shrink-0"
       >
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <svg class="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+          <circle cx="12" cy="11" r="3" />
         </svg>
-        Live GPS
+        Use GPS
       </button>
     </div>
 
-    <!-- Scrollable Bento Content -->
-    <div class="flex-1 overflow-y-auto p-4 space-y-4">
-      <!-- Step 1: Location Selector -->
-      <div class="bento-subcard rounded-2xl p-3 space-y-2">
+    <!-- Scrollable Body -->
+    <div class="flex-1 overflow-y-auto p-5 space-y-5">
+      <!-- Step 1: Crash Location -->
+      <div class="space-y-1.5">
         <div class="flex items-center justify-between">
-          <label class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
-            01 · Crash Corridor Coordinates
+          <label class="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+            1. Crash Location
           </label>
-          <span class="font-mono text-[10.5px] text-emerald-300/90">
+          <span class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
             {{ crashLat.toFixed(4) }}, {{ crashLon.toFixed(4) }}
           </span>
         </div>
         <select
           v-model="selectedPresetId"
           @change="applyPreset"
-          class="w-full rounded-xl bg-[#070b14] border border-white/[0.1] px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-emerald-400/60 transition"
+          class="flex h-9 w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-3 py-1 text-xs text-zinc-900 dark:text-zinc-100 shadow-sm focus:outline-none focus:ring-2 focus:ring-zinc-950 dark:focus:ring-zinc-300"
         >
           <option v-for="p in presets" :key="p.id" :value="p.id">{{ p.label }}</option>
         </select>
       </div>
 
-      <!-- Step 2: 4-Card Bento Triage Grid -->
+      <!-- Step 2: Simple 4-Check Injury Triage -->
       <div class="space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
-            02 · 15-Sec Visual / Voice Triage
+          <span class="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+            2. Victim Condition (Tap all that apply)
           </span>
           <div class="flex items-center gap-1.5">
             <button
               @click="startVoiceTriage"
-              :class="voiceListening ? 'bg-rose-500 text-white border-rose-400 animate-pulse' : 'bg-white/[0.05] hover:bg-white/[0.1] text-slate-200 border-white/[0.1]'"
-              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border flex items-center gap-1.5 transition"
+              :class="voiceListening ? 'bg-red-600 text-white border-red-600' : 'bg-white dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900'"
+              class="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border text-[11px] font-medium transition-colors"
             >
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
-              </svg>
               {{ voiceListening ? "Listening..." : "Voice" }}
             </button>
             <button
               @click="triggerPanicSkip"
-              :class="skippedInPanic ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border-amber-500/25'"
-              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition"
+              :class="skippedInPanic ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-900' : 'bg-white dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900'"
+              class="inline-flex items-center h-7 px-2.5 rounded-md border text-[11px] font-medium transition-colors"
             >
-              Panic Skip
+              Not Sure (Skip)
             </button>
           </div>
         </div>
 
         <p
           v-if="voiceTranscript"
-          class="text-[11px] text-sky-200 bg-sky-500/10 border border-sky-400/25 rounded-xl px-3 py-1.5"
+          class="text-xs text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md px-3 py-1.5"
         >
           {{ voiceTranscript }}
         </p>
 
-        <div class="grid grid-cols-2 gap-2.5">
-          <!-- Card 1: Unconscious -->
+        <div class="grid grid-cols-2 gap-2">
+          <!-- Item 1 -->
           <button
             @click="toggleSymptom('unconscious')"
             :class="unconscious
-              ? 'bg-gradient-to-br from-rose-500/25 to-rose-950/40 border-rose-500/70 shadow-[0_0_24px_-8px_rgba(244,63,94,0.65)]'
-              : 'bg-white/[0.03] border-white/[0.08] hover:bg-white/[0.06]'"
-            class="group p-3 rounded-2xl border text-left transition-all flex items-start gap-2.5"
+              ? 'border-red-600 bg-red-50/70 dark:bg-red-950/30 dark:border-red-500'
+              : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 hover:bg-zinc-50 dark:hover:bg-zinc-900'"
+            class="flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors"
           >
-            <div :class="unconscious ? 'bg-rose-500 text-white' : 'bg-white/[0.06] text-slate-400'" class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            <span
+              :class="unconscious ? 'bg-red-600 border-red-600 text-white' : 'border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950'"
+              class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px]"
+            >
+              <svg v-if="unconscious" class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
               </svg>
-            </div>
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-white">Unconscious</div>
-              <div class="text-[10.5px] text-slate-400 leading-tight mt-0.5">Hosh mein nahi hai</div>
+            </span>
+            <div>
+              <div class="text-xs font-medium text-zinc-950 dark:text-zinc-50">Unconscious</div>
+              <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Hosh mein nahi hai</div>
             </div>
           </button>
 
-          <!-- Card 2: Heavy Bleeding -->
+          <!-- Item 2 -->
           <button
             @click="toggleSymptom('bleeding')"
             :class="heavyBleeding
-              ? 'bg-gradient-to-br from-rose-500/25 to-rose-950/40 border-rose-500/70 shadow-[0_0_24px_-8px_rgba(244,63,94,0.65)]'
-              : 'bg-white/[0.03] border-white/[0.08] hover:bg-white/[0.06]'"
-            class="group p-3 rounded-2xl border text-left transition-all flex items-start gap-2.5"
+              ? 'border-red-600 bg-red-50/70 dark:bg-red-950/30 dark:border-red-500'
+              : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 hover:bg-zinc-50 dark:hover:bg-zinc-900'"
+            class="flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors"
           >
-            <div :class="heavyBleeding ? 'bg-rose-500 text-white' : 'bg-white/[0.06] text-slate-400'" class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3.25C12 3.25 6 10 6 14.25a6 6 0 0012 0C18 10 12 3.25 12 3.25z" />
+            <span
+              :class="heavyBleeding ? 'bg-red-600 border-red-600 text-white' : 'border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950'"
+              class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px]"
+            >
+              <svg v-if="heavyBleeding" class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
               </svg>
-            </div>
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-white">Heavy Bleeding</div>
-              <div class="text-[10.5px] text-slate-400 leading-tight mt-0.5">Active blood loss</div>
+            </span>
+            <div>
+              <div class="text-xs font-medium text-zinc-950 dark:text-zinc-50">Heavy Bleeding</div>
+              <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Uncontrolled blood loss</div>
             </div>
           </button>
 
-          <!-- Card 3: Head/Neck/Chest -->
+          <!-- Item 3 -->
           <button
             @click="toggleSymptom('head')"
             :class="headNeckChest
-              ? 'bg-gradient-to-br from-rose-500/25 to-rose-950/40 border-rose-500/70 shadow-[0_0_24px_-8px_rgba(244,63,94,0.65)]'
-              : 'bg-white/[0.03] border-white/[0.08] hover:bg-white/[0.06]'"
-            class="group p-3 rounded-2xl border text-left transition-all flex items-start gap-2.5"
+              ? 'border-red-600 bg-red-50/70 dark:bg-red-950/30 dark:border-red-500'
+              : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 hover:bg-zinc-50 dark:hover:bg-zinc-900'"
+            class="flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors"
           >
-            <div :class="headNeckChest ? 'bg-rose-500 text-white' : 'bg-white/[0.06] text-slate-400'" class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" />
+            <span
+              :class="headNeckChest ? 'bg-red-600 border-red-600 text-white' : 'border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950'"
+              class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px]"
+            >
+              <svg v-if="headNeckChest" class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
               </svg>
-            </div>
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-white">Head / Neck</div>
-              <div class="text-[10.5px] text-slate-400 leading-tight mt-0.5">Sir, gardan, chest</div>
+            </span>
+            <div>
+              <div class="text-xs font-medium text-zinc-950 dark:text-zinc-50">Head / Neck / Chest</div>
+              <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Sir, gardan ya seene mein</div>
             </div>
           </button>
 
-          <!-- Card 4: Breathing Trouble -->
+          <!-- Item 4 -->
           <button
             @click="toggleSymptom('breathing')"
             :class="breathingTrouble
-              ? 'bg-gradient-to-br from-rose-500/25 to-rose-950/40 border-rose-500/70 shadow-[0_0_24px_-8px_rgba(244,63,94,0.65)]'
-              : 'bg-white/[0.03] border-white/[0.08] hover:bg-white/[0.06]'"
-            class="group p-3 rounded-2xl border text-left transition-all flex items-start gap-2.5"
+              ? 'border-red-600 bg-red-50/70 dark:bg-red-950/30 dark:border-red-500'
+              : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 hover:bg-zinc-50 dark:hover:bg-zinc-900'"
+            class="flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors"
           >
-            <div :class="breathingTrouble ? 'bg-rose-500 text-white' : 'bg-white/[0.06] text-slate-400'" class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            <span
+              :class="breathingTrouble ? 'bg-red-600 border-red-600 text-white' : 'border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950'"
+              class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px]"
+            >
+              <svg v-if="breathingTrouble" class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
               </svg>
-            </div>
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-white">Breathing Issue</div>
-              <div class="text-[10.5px] text-slate-400 leading-tight mt-0.5">Saans mein takleef</div>
+            </span>
+            <div>
+              <div class="text-xs font-medium text-zinc-950 dark:text-zinc-50">Breathing Trouble</div>
+              <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Saans mein takleef</div>
             </div>
           </button>
         </div>
 
-        <!-- Secondary AMBER Toggle -->
+        <!-- Secondary Fracture Check -->
         <button
           @click="toggleSymptom('fracture')"
-          :class="deepWoundOrFracture ? 'bg-amber-500/15 border-amber-400/60 text-amber-100' : 'bg-white/[0.03] border-white/[0.08] text-slate-300 hover:bg-white/[0.06]'"
-          class="w-full px-3.5 py-2 rounded-xl border text-xs transition flex items-center justify-between"
+          :class="deepWoundOrFracture ? 'border-amber-500 bg-amber-50/60 dark:bg-amber-950/30' : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 hover:bg-zinc-50 dark:hover:bg-zinc-900'"
+          class="w-full flex items-center justify-between rounded-lg border px-3 py-2 text-xs transition-colors"
         >
-          <span><b>Deep Wound / Fracture</b> <span class="text-slate-400">(Conscious · AMBER Tier)</span></span>
+          <span class="font-medium text-zinc-900 dark:text-zinc-100">
+            Conscious with Deep Wound / Fracture
+            <span class="text-zinc-500 dark:text-zinc-400 font-normal">(Amber Tier)</span>
+          </span>
           <span
-            :class="deepWoundOrFracture ? 'bg-amber-400 text-slate-950' : 'bg-white/[0.08] text-slate-400'"
-            class="text-[10px] font-bold px-2 py-0.5 rounded-md"
+            :class="deepWoundOrFracture ? 'bg-amber-500 text-white' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400'"
+            class="rounded px-2 py-0.5 text-[10px] font-semibold"
           >
-            {{ deepWoundOrFracture ? "ACTIVE" : "OFF" }}
+            {{ deepWoundOrFracture ? "YES" : "NO" }}
           </span>
         </button>
       </div>
 
-      <!-- Step 3: Capability-Matched Decision Bento Card -->
-      <div v-if="routeResult" class="space-y-3.5">
-        <div
-          class="rounded-2xl p-3.5 border space-y-3 relative overflow-hidden"
-          :class="{
-            'bg-gradient-to-br from-rose-950/60 via-[#0d1220] to-[#080c16] border-rose-500/40': routeResult.triage.tier === 'RED',
-            'bg-gradient-to-br from-amber-950/50 via-[#0d1220] to-[#080c16] border-amber-500/40': routeResult.triage.tier === 'AMBER',
-            'bg-gradient-to-br from-emerald-950/50 via-[#0d1220] to-[#080c16] border-emerald-500/40': routeResult.triage.tier === 'GREEN',
-          }"
-        >
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span
-                :class="{
-                  'bg-rose-500 text-white': routeResult.triage.tier === 'RED',
-                  'bg-amber-400 text-slate-950': routeResult.triage.tier === 'AMBER',
-                  'bg-emerald-400 text-slate-950': routeResult.triage.tier === 'GREEN',
-                }"
-                class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-wider"
-              >
-                {{ routeResult.triage.tier }} TIER
-              </span>
-              <span class="text-[11px] font-medium text-slate-300">Definitive Care Match</span>
-            </div>
-            <span v-if="loading" class="text-[10px] font-mono text-sky-400 animate-pulse">Recalculating...</span>
-          </div>
-
-          <p class="text-[11.5px] text-slate-300 leading-relaxed">{{ routeResult.triage.reason }}</p>
-
-          <!-- Rank #1 Hospital Hero Box -->
-          <div class="rounded-xl bg-black/45 border border-emerald-500/35 p-3 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                Rank #1 · {{ routeResult.routing.recommended.type }}
+      <!-- Step 3: Clean Recommendation Card & Actions -->
+      <div v-if="routeResult" class="space-y-4 pt-1 border-t border-zinc-200 dark:border-zinc-800">
+        <!-- Recommended Hospital Card -->
+        <div class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-4 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span
+                  :class="{
+                    'bg-red-600 text-white': routeResult.triage.tier === 'RED',
+                    'bg-amber-500 text-white': routeResult.triage.tier === 'AMBER',
+                    'bg-emerald-600 text-white': routeResult.triage.tier === 'GREEN',
+                  }"
+                  class="inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                >
+                  {{ routeResult.triage.tier }} Priority
+                </span>
+                <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  {{ routeResult.routing.recommended.type }}
+                </span>
               </div>
-              <div class="text-sm font-extrabold text-white mt-0.5 truncate">
+              <h3 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
                 {{ routeResult.routing.recommended.name }}
-              </div>
-              <div class="text-[11px] text-slate-400 mt-1 font-mono">
-                T_eff {{ routeResult.routing.recommended.effective_time_min }}m =
-                {{ routeResult.routing.recommended.drive_time_min }}m drive +
-                {{ routeResult.routing.recommended.load_buffer_min }}m load
-              </div>
-            </div>
-            <div class="text-right shrink-0 pl-2 border-l border-white/[0.08]">
-              <div class="text-xl font-extrabold font-mono text-emerald-400 leading-none">
-                {{ routeResult.routing.recommended.drive_time_min }}<span class="text-xs font-semibold ml-0.5">m</span>
-              </div>
-              <div class="text-[10px] text-slate-400 mt-1">{{ routeResult.routing.recommended.distance_km }} km</div>
-            </div>
-          </div>
-
-          <!-- Hospital Ping-Pong Avoided Highlight -->
-          <div
-            v-if="routeResult.routing.nearest_skipped"
-            class="rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 text-[11px] flex items-start justify-between gap-3"
-          >
-            <div class="space-y-0.5">
-              <div class="font-bold text-rose-300">Hospital Ping-Pong Prevented</div>
-              <p class="text-slate-300 leading-snug">
-                Skipped closer <b>{{ routeResult.routing.nearest_skipped.name }}</b>
-                ({{ routeResult.routing.nearest_skipped.drive_time_min }}m) — lacks
-                <span class="text-rose-200 font-semibold">{{ routeResult.routing.nearest_skipped.missing_capabilities.join(", ") }}</span>.
+              </h3>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
+                Effective: {{ routeResult.routing.recommended.effective_time_min }} min
+                ({{ routeResult.routing.recommended.drive_time_min }}m drive + {{ routeResult.routing.recommended.load_buffer_min }}m load)
               </p>
             </div>
-            <span class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 font-mono font-bold text-[11px]">
-              -{{ routeResult.routing.transfer_saved_min }}m
+
+            <div class="text-right shrink-0">
+              <div class="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 font-mono leading-none">
+                {{ routeResult.routing.recommended.drive_time_min }}m
+              </div>
+              <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">
+                {{ routeResult.routing.recommended.distance_km }} km
+              </div>
+            </div>
+          </div>
+
+          <!-- Skipped Clinic Alert Box -->
+          <div
+            v-if="routeResult.routing.nearest_skipped"
+            class="rounded-md border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30 px-3 py-2 text-xs text-emerald-950 dark:text-emerald-200 flex items-start justify-between gap-3"
+          >
+            <div>
+              <span class="font-semibold">Hospital Ping-Pong Avoided:</span>
+              Skipped closer <b>{{ routeResult.routing.nearest_skipped.name }}</b>
+              ({{ routeResult.routing.nearest_skipped.drive_time_min }}m) — lacks
+              {{ routeResult.routing.nearest_skipped.missing_capabilities.join(", ") }}.
+            </div>
+            <span class="font-mono font-semibold text-emerald-700 dark:text-emerald-300 shrink-0">
+              ~{{ routeResult.routing.transfer_saved_min }}m saved
             </span>
+          </div>
+
+          <!-- Primary & Secondary Actions -->
+          <div class="flex flex-col sm:flex-row gap-2 pt-1">
+            <button
+              @click="sendPreArrivalAlert"
+              :disabled="dispatching"
+              class="flex-1 inline-flex items-center justify-center h-10 px-4 rounded-md bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold shadow-sm transition-colors disabled:opacity-50"
+            >
+              {{ dispatching ? "Sending Alert..." : "Confirm Route & Alert ER Now" }}
+            </button>
+
+            <a
+              :href="'sms:108?body=' + encodeURIComponent(routeResult.offline_sms_payload)"
+              class="inline-flex items-center justify-center h-10 px-4 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-xs font-medium transition-colors"
+            >
+              Offline SMS (108)
+            </a>
+          </div>
+
+          <div
+            v-if="lastDispatchedId && acknowledgedIds.includes(lastDispatchedId)"
+            class="rounded-md border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-zinc-950 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-2"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            ER Bay Ready confirmed for {{ lastDispatchedId }}
           </div>
         </div>
 
-        <!-- Interactive Map -->
-        <RouteMap :result="routeResult" />
+        <!-- Clean shadcn Tabs: Route Map | First-Aid | Sec 134A Card -->
+        <div class="space-y-3">
+          <div class="inline-flex w-full h-9 items-center rounded-lg bg-zinc-100 dark:bg-zinc-900 p-1 text-zinc-500 dark:text-zinc-400">
+            <button
+              @click="activeSubTab = 'map'"
+              :class="activeSubTab === 'map' ? 'bg-white dark:bg-zinc-950 text-zinc-950 dark:text-zinc-50 shadow-sm' : 'hover:text-zinc-900 dark:hover:text-zinc-200'"
+              class="flex-1 rounded-md py-1 text-xs font-medium transition-all"
+            >
+              Route Map
+            </button>
+            <button
+              @click="activeSubTab = 'firstaid'"
+              :class="activeSubTab === 'firstaid' ? 'bg-white dark:bg-zinc-950 text-zinc-950 dark:text-zinc-50 shadow-sm' : 'hover:text-zinc-900 dark:hover:text-zinc-200'"
+              class="flex-1 rounded-md py-1 text-xs font-medium transition-all"
+            >
+              First-Aid Guide
+            </button>
+            <button
+              @click="activeSubTab = 'legal'"
+              :class="activeSubTab === 'legal' ? 'bg-white dark:bg-zinc-950 text-zinc-950 dark:text-zinc-50 shadow-sm' : 'hover:text-zinc-900 dark:hover:text-zinc-200'"
+              class="flex-1 rounded-md py-1 text-xs font-medium transition-all"
+            >
+              Good Samaritan (Sec 134A)
+            </button>
+          </div>
 
-        <!-- Primary Action Bar -->
-        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
-          <button
-            @click="sendPreArrivalAlert"
-            :disabled="dispatching"
-            class="sm:col-span-3 py-3 px-4 rounded-xl text-xs font-extrabold text-white btn-glow-emerald disabled:opacity-50"
+          <RouteMap v-if="activeSubTab === 'map'" :result="routeResult" :is-dark="isDark" />
+
+          <div
+            v-else-if="activeSubTab === 'firstaid'"
+            class="rounded-lg border border-zinc-200 dark:border-zinc-800 p-4 space-y-2"
           >
-            {{ dispatching ? "Syncing with ER Console..." : "Confirm Route & Push ER Alert" }}
-          </button>
-
-          <a
-            :href="'sms:108?body=' + encodeURIComponent(routeResult.offline_sms_payload)"
-            class="sm:col-span-2 py-3 px-3 rounded-xl text-xs font-bold bg-white/[0.05] hover:bg-white/[0.1] text-amber-300 border border-amber-400/25 text-center transition"
-          >
-            Dead-Zone SMS (108)
-          </a>
-        </div>
-
-        <!-- Confirmed ER Handshake Toast -->
-        <div
-          v-if="lastDispatchedId && acknowledgedIds.includes(lastDispatchedId)"
-          class="rounded-2xl bg-emerald-500/15 border border-emerald-400/40 px-3.5 py-2.5 text-xs text-emerald-200 font-semibold flex items-center gap-2"
-        >
-          <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-          </svg>
-          <span>ER Bay Ready Confirmed (<span class="font-mono">{{ lastDispatchedId }}</span>)</span>
-        </div>
-
-        <!-- Compact 2-Column Bento: First-Aid + Good Samaritan Card -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div class="bento-subcard rounded-2xl p-3 space-y-2">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Immediate First-Aid</div>
-            <ul class="space-y-1.5 text-[11px] text-slate-300 leading-snug">
-              <li v-for="(step, idx) in routeResult.triage.first_aid_steps" :key="idx" class="flex gap-2">
-                <span class="text-sky-400 font-bold">•</span>
-                <span>{{ step }}</span>
-              </li>
+            <div class="text-xs font-semibold text-zinc-950 dark:text-zinc-50">
+              Immediate Bystander First-Aid Steps
+            </div>
+            <ul class="space-y-1.5 text-xs text-zinc-600 dark:text-zinc-300 list-disc pl-4 leading-relaxed">
+              <li v-for="(step, idx) in routeResult.triage.first_aid_steps" :key="idx">{{ step }}</li>
             </ul>
           </div>
 
-          <div class="rounded-2xl p-3 bg-indigo-500/[0.08] border border-indigo-400/25 space-y-2">
+          <div
+            v-else
+            class="rounded-lg border border-zinc-200 dark:border-zinc-800 p-4 space-y-2.5"
+          >
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-300">Sec 134A Protection</span>
-              <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200">
+              <span class="text-xs font-semibold text-zinc-950 dark:text-zinc-50">
+                Official MoRTH Good Samaritan Protection
+              </span>
+              <span class="font-mono text-[11px] rounded bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 px-2 py-0.5 text-zinc-700 dark:text-zinc-300">
                 {{ routeResult.good_samaritan_receipt.incident_id }}
               </span>
             </div>
-            <p class="text-[10.5px] font-semibold text-slate-200 leading-snug">
+            <p class="text-xs font-medium text-zinc-700 dark:text-zinc-300">
               {{ routeResult.good_samaritan_receipt.law_reference }}
             </p>
-            <ul class="space-y-1 text-[10.5px] text-slate-300 leading-snug">
-              <li v-for="(p, idx) in routeResult.good_samaritan_receipt.protections" :key="idx">• {{ p }}</li>
+            <ul class="space-y-1 text-xs text-zinc-600 dark:text-zinc-400 list-disc pl-4 leading-relaxed">
+              <li v-for="(p, idx) in routeResult.good_samaritan_receipt.protections" :key="idx">{{ p }}</li>
             </ul>
           </div>
         </div>

@@ -4,11 +4,18 @@ import L from "leaflet";
 
 const props = defineProps({
   result: { type: Object, default: null },
+  isDark: { type: Boolean, default: false },
 });
 
 const mapEl = ref(null);
 let map = null;
+let tileLayer = null;
 let overlayGroup = null;
+
+const TILES = {
+  light: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+  dark: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+};
 
 function drawRoute(data) {
   if (!map || !overlayGroup || !data) return;
@@ -19,85 +26,71 @@ function drawRoute(data) {
   const skipped = routing.nearest_skipped;
   const boundsPoints = [[crash.lat, crash.lon], [rec.lat, rec.lon]];
 
-  // Crash Pin with outer radar ring
-  L.circleMarker([crash.lat, crash.lon], {
-    radius: 16,
-    fillColor: "#f43f5e",
-    color: "#f43f5e",
-    weight: 1,
-    fillOpacity: 0.18,
-  }).addTo(overlayGroup);
-
+  // Crash Pin
   L.circleMarker([crash.lat, crash.lon], {
     radius: 7,
-    fillColor: "#f43f5e",
+    fillColor: "#dc2626",
     color: "#ffffff",
     weight: 2.5,
     fillOpacity: 1,
   })
-    .bindPopup(`<b>Crash SOS Point</b><br/><span style="color:#94a3b8;">${crash.lat.toFixed(4)}, ${crash.lon.toFixed(4)}</span>`)
+    .bindPopup(`<b>Crash Location</b><br/>${crash.lat.toFixed(4)}, ${crash.lon.toFixed(4)}`)
     .addTo(overlayGroup);
 
-  // Skipped Under-Equipped Clinic (Dashed Rose Line)
+  // Skipped Clinic (Dashed Red Line)
   if (skipped) {
     boundsPoints.push([skipped.lat, skipped.lon]);
     L.polyline(skipped.polyline, {
-      color: "#fb7185",
+      color: "#dc2626",
       weight: 2.5,
       dashArray: "6, 8",
-      opacity: 0.72,
+      opacity: 0.75,
     }).addTo(overlayGroup);
 
     L.circleMarker([skipped.lat, skipped.lon], {
-      radius: 7.5,
-      fillColor: "#be123c",
-      color: "#fecdd3",
-      weight: 2,
-      fillOpacity: 0.92,
+      radius: 7,
+      fillColor: "#fef2f2",
+      color: "#dc2626",
+      weight: 2.5,
+      fillOpacity: 1,
     })
       .bindPopup(
-        `<b style="color:#fda4af;">SKIPPED · ${skipped.name}</b><br/>` +
-        `Drive: <b>${skipped.drive_time_min} min</b> (+${skipped.capability_penalty_min}m transfer penalty)<br/>` +
-        `<span style="color:#fb7185;">Lacks: ${skipped.missing_capabilities.join(", ")}</span>`
+        `<b style="color:#dc2626;">Skipped: ${skipped.name}</b><br/>` +
+        `Drive: ${skipped.drive_time_min} min (+${skipped.capability_penalty_min}m transfer penalty)<br/>` +
+        `Missing: ${skipped.missing_capabilities.join(", ")}`
       )
       .addTo(overlayGroup);
   }
 
-  // Luminous Definitive Care Route (Glow Underlay + Crisp Top Polyline)
+  // Selected Trauma Centre Route (Clean Emerald Line)
   L.polyline(rec.polyline, {
-    color: "#10b981",
-    weight: 10,
-    opacity: 0.22,
-  }).addTo(overlayGroup);
-
-  L.polyline(rec.polyline, {
-    color: "#34d399",
-    weight: 4,
-    opacity: 0.95,
+    color: "#059669",
+    weight: 4.5,
+    opacity: 0.92,
   }).addTo(overlayGroup);
 
   L.circleMarker([rec.lat, rec.lon], {
-    radius: 9,
-    fillColor: "#10b981",
-    color: "#ecfdf5",
+    radius: 8,
+    fillColor: "#059669",
+    color: "#ffffff",
     weight: 2.5,
     fillOpacity: 1,
   })
     .bindPopup(
-      `<b style="color:#34d399;">RANK #1 · ${rec.name}</b><br/>` +
-      `Drive ETA: <b>${rec.drive_time_min} min</b> (${rec.distance_km} km)<br/>` +
-      `Effective Care Time: <b>${rec.effective_time_min} min</b>`
+      `<b style="color:#059669;">Recommended: ${rec.name}</b><br/>` +
+      `ETA: ${rec.drive_time_min} min (${rec.distance_km} km)<br/>` +
+      `Effective Time: ${rec.effective_time_min} min`
     )
     .addTo(overlayGroup)
     .openPopup();
 
-  map.fitBounds(L.latLngBounds(boundsPoints), { padding: [38, 38] });
+  map.fitBounds(L.latLngBounds(boundsPoints), { padding: [36, 36] });
 }
 
 onMounted(() => {
   map = L.map(mapEl.value, { zoomControl: false }).setView([20.25, 85.76], 11);
   L.control.zoom({ position: "bottomright" }).addTo(map);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+  tileLayer = L.tileLayer(props.isDark ? TILES.dark : TILES.light, {
     attribution: "&copy; OpenStreetMap &copy; CARTO",
     maxZoom: 19,
   }).addTo(map);
@@ -107,35 +100,32 @@ onMounted(() => {
 
 watch(() => props.result, (val) => drawRoute(val));
 
+watch(
+  () => props.isDark,
+  (dark) => {
+    if (tileLayer) tileLayer.setUrl(dark ? TILES.dark : TILES.light);
+  }
+);
+
 onBeforeUnmount(() => {
   if (map) map.remove();
 });
 </script>
 
 <template>
-  <div class="relative w-full h-60 rounded-2xl overflow-hidden border border-white/[0.1] bg-[#070b14] shadow-inner">
+  <div class="relative w-full h-56 rounded-lg overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900">
     <div ref="mapEl" class="w-full h-full z-10"></div>
 
-    <!-- Floating Top-Left Source Pill -->
     <div
       v-if="result"
-      class="absolute top-2.5 left-2.5 z-20 px-2.5 py-1 rounded-full bg-[#090d18]/85 backdrop-blur-md border border-white/[0.1] text-[10px] font-medium text-slate-300 flex items-center gap-1.5"
-    >
-      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-      {{ result.routing.recommended.routing_source }}
-    </div>
-
-    <!-- Floating Bottom-Left Legend -->
-    <div
-      v-if="result"
-      class="absolute bottom-2.5 left-2.5 z-20 bg-[#090d18]/85 backdrop-blur-md border border-white/[0.1] rounded-xl px-3 py-1.5 text-[10px] text-slate-300 flex items-center gap-3"
+      class="absolute bottom-2 left-2 z-20 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 px-2.5 py-1 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 shadow-sm flex items-center gap-3"
     >
       <span class="flex items-center gap-1.5">
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
-        Definitive Trauma Route
+        <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+        Trauma Route
       </span>
       <span v-if="result.routing.nearest_skipped" class="flex items-center gap-1.5">
-        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+        <span class="w-2 h-2 rounded-full bg-red-600"></span>
         Skipped Clinic
       </span>
     </div>

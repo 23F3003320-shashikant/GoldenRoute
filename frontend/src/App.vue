@@ -5,6 +5,7 @@ import ERConsoleView from "./components/ERConsoleView.vue";
 import { fetchPresets, fetchHospitals, createERWebSocket } from "./services/api";
 
 const viewMode = ref("split"); // 'split' | 'bystander' | 'er'
+const isDark = ref(false); // Clean shadcn light mode by default
 const presets = ref([]);
 const hospitals = ref([]);
 const dispatches = ref([]);
@@ -17,9 +18,10 @@ const acknowledgedIds = computed(() =>
   dispatches.value.filter((d) => d.status === "ER_BAY_READY").map((d) => d.dispatch_id)
 );
 
-const activeRedCount = computed(() =>
-  dispatches.value.filter((d) => d.tier === "RED" && d.status !== "ER_BAY_READY").length
-);
+function toggleTheme() {
+  isDark.value = !isDark.value;
+  document.documentElement.classList.toggle("dark", isDark.value);
+}
 
 function handleSocketMessage(msg) {
   if (msg.event === "INIT_STATE") {
@@ -55,102 +57,87 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="relative h-screen flex flex-col bg-[#05070e] bg-mesh-grid text-slate-100 overflow-hidden">
-    <!-- Ambient SaaS Gradient Orbs -->
-    <div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
-      <div class="absolute -top-36 -left-24 w-[420px] h-[420px] rounded-full bg-rose-600/15 blur-[130px]"></div>
-      <div class="absolute -bottom-40 left-1/3 w-[480px] h-[480px] rounded-full bg-emerald-500/10 blur-[140px]"></div>
-      <div class="absolute -top-28 -right-24 w-[420px] h-[420px] rounded-full bg-indigo-500/15 blur-[130px]"></div>
-    </div>
-
-    <!-- Floating Glass Header -->
-    <header class="relative z-20 px-4 pt-3 pb-1 shrink-0">
-      <div class="bento-glass rounded-2xl px-4 py-2.5 flex items-center justify-between gap-4">
-        <!-- Brand Identity -->
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="relative w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 via-amber-500 to-emerald-400 p-[1.5px] shrink-0 shadow-lg shadow-rose-500/20">
-            <div class="w-full h-full rounded-[10px] bg-[#090d18] flex items-center justify-center">
-              <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-              </svg>
-            </div>
-          </div>
-
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <h1 class="text-base font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">
-                GoldenRoute
-              </h1>
-              <span class="text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded-full bg-white/[0.06] text-amber-300 border border-amber-400/25">
-                NH-16 ODISHA CORRIDOR
-              </span>
-              <span
-                v-if="activeRedCount > 0"
-                class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse"
-              >
-                {{ activeRedCount }} ACTIVE RED ALERT
-              </span>
-            </div>
-            <p class="text-[11px] text-slate-400 truncate hidden sm:block">
-              Minimising Total Time to Definitive Care ·
-              <span class="font-mono text-slate-300">T_eff = T_drive + P_cap + B_load</span>
-            </p>
-          </div>
+  <div class="h-screen flex flex-col bg-zinc-50 dark:bg-zinc-950 text-zinc-950 dark:text-zinc-50">
+    <!-- Clean shadcn Top Navbar -->
+    <header class="h-14 px-4 lg:px-6 bg-white dark:bg-zinc-950 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-4 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-md bg-zinc-900 dark:bg-zinc-50 text-white dark:text-zinc-950 flex items-center justify-center font-bold text-xs shrink-0">
+          GR
         </div>
-
-        <!-- Right Segmented View Switcher + Live Status -->
-        <div class="flex items-center gap-3 shrink-0">
-          <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-[11px] text-slate-300">
-            <span class="relative flex h-2 w-2">
-              <span
-                :class="wsConnected ? 'bg-emerald-400 animate-ping' : 'bg-rose-400'"
-                class="absolute inline-flex h-full w-full rounded-full opacity-75"
-              ></span>
-              <span
-                :class="wsConnected ? 'bg-emerald-400' : 'bg-rose-500'"
-                class="relative inline-flex rounded-full h-2 w-2"
-              ></span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+              GoldenRoute
+            </h1>
+            <span class="hidden sm:inline-flex items-center rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 px-2 py-0.5 text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
+              NH-16 Trauma Routing
             </span>
-            <span>{{ wsConnected ? "ER Sync Live" : "Reconnecting" }}</span>
-          </div>
-
-          <div class="flex items-center p-1 rounded-xl bg-black/50 border border-white/[0.08] text-xs font-semibold">
-            <button
-              @click="viewMode = 'split'"
-              :class="viewMode === 'split' ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'"
-              class="px-3 py-1.5 rounded-lg transition-all"
-            >
-              Split Demo
-            </button>
-            <button
-              @click="viewMode = 'bystander'"
-              :class="viewMode === 'bystander' ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-400 hover:text-white'"
-              class="px-3 py-1.5 rounded-lg transition-all"
-            >
-              108 PWA
-            </button>
-            <button
-              @click="viewMode = 'er'"
-              :class="viewMode === 'er' ? 'bg-sky-500 text-white shadow-sm' : 'text-slate-400 hover:text-white'"
-              class="px-3 py-1.5 rounded-lg transition-all"
-            >
-              ER Console
-            </button>
           </div>
         </div>
       </div>
+
+      <!-- Center: shadcn Segmented Tabs -->
+      <div class="inline-flex h-9 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-900 p-1 text-zinc-500 dark:text-zinc-400">
+        <button
+          @click="viewMode = 'split'"
+          :class="viewMode === 'split' ? 'bg-white dark:bg-zinc-950 text-zinc-950 dark:text-zinc-50 shadow-sm' : 'hover:text-zinc-900 dark:hover:text-zinc-200'"
+          class="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition-all"
+        >
+          Split View
+        </button>
+        <button
+          @click="viewMode = 'bystander'"
+          :class="viewMode === 'bystander' ? 'bg-white dark:bg-zinc-950 text-zinc-950 dark:text-zinc-50 shadow-sm' : 'hover:text-zinc-900 dark:hover:text-zinc-200'"
+          class="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition-all"
+        >
+          Responder PWA
+        </button>
+        <button
+          @click="viewMode = 'er'"
+          :class="viewMode === 'er' ? 'bg-white dark:bg-zinc-950 text-zinc-950 dark:text-zinc-50 shadow-sm' : 'hover:text-zinc-900 dark:hover:text-zinc-200'"
+          class="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition-all"
+        >
+          ER Console
+        </button>
+      </div>
+
+      <!-- Right: Live Indicator + Theme Toggle -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden md:inline-flex items-center gap-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+          <span
+            :class="wsConnected ? 'bg-emerald-500' : 'bg-red-500'"
+            class="h-2 w-2 rounded-full"
+          ></span>
+          {{ wsConnected ? "ER Sync Live" : "Offline" }}
+        </div>
+
+        <button
+          @click="toggleTheme"
+          title="Toggle theme"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-300 transition-colors"
+        >
+          <svg v-if="!isDark" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+          <svg v-else class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5" />
+            <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+          </svg>
+        </button>
+      </div>
     </header>
 
-    <!-- Main Bento Workspace -->
-    <main class="relative z-10 flex-1 min-h-0 px-4 py-3">
+    <!-- Main Workspace -->
+    <main class="flex-1 min-h-0 p-3 lg:p-4">
       <div
-        :class="viewMode === 'split' ? 'grid grid-cols-1 lg:grid-cols-2 gap-4 h-full' : 'h-full max-w-4xl mx-auto'"
+        :class="viewMode === 'split' ? 'grid grid-cols-1 lg:grid-cols-2 gap-4 h-full' : 'h-full max-w-3xl mx-auto'"
       >
         <BystanderView
           v-if="viewMode === 'split' || viewMode === 'bystander'"
           :presets="presets"
           :load-version="loadVersion"
           :acknowledged-ids="acknowledgedIds"
+          :is-dark="isDark"
         />
         <ERConsoleView
           v-if="viewMode === 'split' || viewMode === 'er'"

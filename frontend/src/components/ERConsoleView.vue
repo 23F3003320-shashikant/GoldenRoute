@@ -23,67 +23,66 @@ async function setLoad(hospitalId, status) {
 </script>
 
 <template>
-  <section class="h-full flex flex-col bento-glass rounded-3xl overflow-hidden">
-    <!-- Console Header -->
-    <div class="px-5 py-3.5 border-b border-white/[0.07] bg-white/[0.02] flex items-center justify-between gap-3 shrink-0">
+  <section class="h-full flex flex-col rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-sm overflow-hidden">
+    <!-- Card Header -->
+    <div class="px-5 py-3.5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3 shrink-0">
       <div>
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">
-            Hospital ER Console
-          </span>
-          <h2 class="text-sm font-bold text-white">Pre-Arrival Trauma Handshake</h2>
-        </div>
-        <p class="text-[11px] text-slate-400 mt-0.5">Live WebSocket telemetry for trauma bay activation</p>
+        <h2 class="text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+          Hospital ER Pre-Arrival Console
+        </h2>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400">
+          Live incoming trauma alerts and real-time capacity control.
+        </p>
       </div>
-
       <span
-        :class="wsConnected ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/30'"
-        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border shrink-0"
+        :class="wsConnected ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900' : 'text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900'"
+        class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium shrink-0"
       >
-        <span :class="wsConnected ? 'bg-emerald-400' : 'bg-rose-400'" class="w-2 h-2 rounded-full"></span>
-        {{ wsConnected ? "Live Stream" : "Offline" }}
+        <span :class="wsConnected ? 'bg-emerald-500' : 'bg-red-500'" class="h-1.5 w-1.5 rounded-full"></span>
+        {{ wsConnected ? "Connected" : "Offline" }}
       </span>
     </div>
 
-    <!-- Scrollable Operations Body -->
-    <div class="flex-1 overflow-y-auto p-4 space-y-4">
-      <!-- Top Mini Bento KPI Strip -->
-      <div class="grid grid-cols-3 gap-2.5">
-        <div class="bento-subcard rounded-2xl p-3">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Incoming</div>
-          <div class="text-xl font-extrabold font-mono text-white mt-0.5">{{ dispatches.length }}</div>
+    <!-- Scrollable Dashboard Body -->
+    <div class="flex-1 overflow-y-auto p-5 space-y-5">
+      <!-- Metric Strip -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="rounded-lg border border-zinc-200 dark:border-zinc-800 p-3">
+          <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Active Alerts</div>
+          <div class="text-2xl font-bold tracking-tight font-mono text-zinc-950 dark:text-zinc-50 mt-0.5">
+            {{ dispatches.length }}
+          </div>
         </div>
-        <div class="bento-subcard rounded-2xl p-3">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Bays Ready</div>
-          <div class="text-xl font-extrabold font-mono text-emerald-400 mt-0.5">{{ readyCount }}</div>
+        <div class="rounded-lg border border-zinc-200 dark:border-zinc-800 p-3">
+          <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">ER Bays Ready</div>
+          <div class="text-2xl font-bold tracking-tight font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">
+            {{ readyCount }}
+          </div>
         </div>
-        <div class="bento-subcard rounded-2xl p-3">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Ping-Pong Saved</div>
-          <div class="text-xl font-extrabold font-mono text-sky-300 mt-0.5">{{ totalMinutesSaved }}m</div>
+        <div class="rounded-lg border border-zinc-200 dark:border-zinc-800 p-3">
+          <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Transfer Saved</div>
+          <div class="text-2xl font-bold tracking-tight font-mono text-zinc-950 dark:text-zinc-50 mt-0.5">
+            {{ totalMinutesSaved }}m
+          </div>
         </div>
       </div>
 
-      <!-- Incoming Trauma Feed -->
+      <!-- Incoming Pre-Arrival Queue -->
       <div class="space-y-2.5">
         <div class="flex items-center justify-between">
-          <h3 class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
-            Live Pre-Arrival Queue
+          <h3 class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+            Incoming Pre-Arrival Queue
           </h3>
-          <span class="text-[10px] font-mono text-slate-500">WS /ws/er</span>
+          <span class="font-mono text-[11px] text-zinc-400">/ws/er</span>
         </div>
 
         <div
           v-if="dispatches.length === 0"
-          class="rounded-2xl border border-dashed border-white/[0.12] bg-white/[0.02] p-7 text-center space-y-1.5"
+          class="rounded-lg border border-dashed border-zinc-300 dark:border-zinc-800 p-6 text-center space-y-1"
         >
-          <div class="w-10 h-10 rounded-2xl bg-sky-500/10 border border-sky-400/25 text-sky-400 mx-auto flex items-center justify-center mb-2">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-            </svg>
-          </div>
-          <div class="text-xs font-semibold text-slate-200">Standby for Trauma Dispatches</div>
-          <p class="text-[11px] text-slate-400 max-w-xs mx-auto">
-            Click <b>Confirm Route &amp; Push ER Alert</b> on the Bystander PWA to flash a live pre-arrival card here.
+          <p class="text-xs font-medium text-zinc-900 dark:text-zinc-100">No incoming alerts yet</p>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">
+            Click <b>Confirm Route &amp; Alert ER Now</b> on the Responder panel to test the live handshake.
           </p>
         </div>
 
@@ -93,32 +92,40 @@ async function setLoad(hospitalId, status) {
             :key="d.dispatch_id"
             :class="[
               d.tier === 'RED' && d.status !== 'ER_BAY_READY'
-                ? 'alert-flash border-rose-500/70 bg-gradient-to-br from-rose-950/55 via-[#0d1220] to-[#080c16]'
-                : 'border-white/[0.1] bg-[#0b101d]/90'
+                ? 'border-l-4 border-l-red-600 border-zinc-200 dark:border-zinc-800 bg-red-50/30 dark:bg-red-950/15'
+                : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950'
             ]"
-            class="rounded-2xl border p-4 space-y-3 transition-all"
+            class="rounded-lg border p-4 space-y-3 shadow-sm"
           >
             <div class="flex items-start justify-between gap-3">
-              <div>
+              <div class="space-y-1">
                 <div class="flex items-center gap-2">
                   <span
                     :class="{
-                      'bg-rose-500 text-white': d.tier === 'RED',
-                      'bg-amber-400 text-slate-950': d.tier === 'AMBER',
-                      'bg-emerald-400 text-slate-950': d.tier === 'GREEN',
+                      'bg-red-600 text-white': d.tier === 'RED',
+                      'bg-amber-500 text-white': d.tier === 'AMBER',
+                      'bg-emerald-600 text-white': d.tier === 'GREEN',
                     }"
-                    class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide"
+                    class="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase"
                   >
-                    {{ d.tier }} TRAUMA
+                    {{ d.tier }}
                   </span>
-                  <span class="font-mono text-xs text-sky-400 font-bold">{{ d.dispatch_id }}</span>
+                  <span class="font-mono text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    {{ d.dispatch_id }}
+                  </span>
                 </div>
-                <div class="text-sm font-extrabold text-white mt-1">{{ d.hospital_name }}</div>
+                <div class="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                  {{ d.hospital_name }}
+                </div>
               </div>
 
-              <div class="text-right shrink-0 bg-black/40 border border-white/[0.08] rounded-xl px-3 py-1.5">
-                <div class="text-lg font-extrabold font-mono text-emerald-400 leading-none">{{ d.eta_min }}m</div>
-                <div class="text-[10px] text-slate-400 mt-0.5">{{ d.distance_km }} km ETA</div>
+              <div class="text-right shrink-0">
+                <div class="text-lg font-bold font-mono text-zinc-950 dark:text-zinc-50 leading-none">
+                  {{ d.eta_min }} min
+                </div>
+                <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  {{ d.distance_km }} km ETA
+                </div>
               </div>
             </div>
 
@@ -126,105 +133,95 @@ async function setLoad(hospitalId, status) {
               <span
                 v-for="(sym, i) in d.symptoms"
                 :key="i"
-                class="text-[10.5px] font-medium px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-200 border border-rose-500/25"
+                class="rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 px-2 py-0.5 text-[11px] font-medium text-zinc-700 dark:text-zinc-300"
               >
                 {{ sym }}
               </span>
             </div>
 
-            <div class="rounded-xl bg-black/35 border border-white/[0.07] p-3 space-y-1.5">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                Pre-Arrival ER Prep Protocol
+            <div class="rounded-md bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-2.5 space-y-1">
+              <div class="text-[11px] font-semibold text-zinc-900 dark:text-zinc-100">
+                ER Readiness Checklist
               </div>
               <div
                 v-for="(item, i) in d.er_prep_checklist"
                 :key="i"
-                class="text-[11px] text-slate-200 flex items-center gap-2"
+                class="text-xs text-zinc-600 dark:text-zinc-300"
               >
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
-                <span>{{ item }}</span>
+                • {{ item }}
               </div>
             </div>
 
-            <div
-              v-if="d.skipped_clinic_name"
-              class="text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-3 py-1.5"
-            >
-              Bypassed <b>{{ d.skipped_clinic_name }}</b> · saved <b>~{{ d.transfer_saved_min }} min</b> transfer delay.
-            </div>
-
-            <div class="flex items-center justify-between pt-1">
-              <span class="font-mono text-[10.5px] text-slate-400">
-                GPS {{ d.crash.lat.toFixed(4) }}, {{ d.crash.lon.toFixed(4) }}
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                GPS: {{ d.crash.lat.toFixed(4) }}, {{ d.crash.lon.toFixed(4) }}
               </span>
 
               <button
                 v-if="d.status !== 'ER_BAY_READY'"
                 @click="handleAck(d.dispatch_id)"
-                class="px-3.5 py-1.5 rounded-xl text-xs font-bold btn-glow-emerald text-white"
+                class="inline-flex items-center justify-center h-8 px-3 rounded-md bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-medium transition-colors"
               >
                 Acknowledge &amp; Bay Ready
               </button>
               <span
                 v-else
-                class="px-3 py-1 rounded-xl text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/35"
+                class="inline-flex items-center rounded-md border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400"
               >
-                ER BAY READY · SYNCED
+                ER Bay Ready
               </span>
             </div>
           </div>
         </TransitionGroup>
       </div>
 
-      <!-- Live Hospital ER Load Control Matrix -->
-      <div class="bento-subcard rounded-2xl p-3.5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h3 class="text-xs font-bold text-white">Live Trauma Capacity Control</h3>
-            <p class="text-[11px] text-slate-400">
-              Switch any centre to <b>DIVERT (+45m)</b> to trigger instant live re-routing.
-            </p>
-          </div>
-          <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-white/[0.06] text-slate-300">B_load</span>
+      <!-- Live Capacity Controls -->
+      <div class="space-y-2.5 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+        <div>
+          <h3 class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+            Trauma Centre Capacity Status
+          </h3>
+          <p class="text-[11px] text-zinc-500 dark:text-zinc-400">
+            Set a hospital to <b>Divert (+45m)</b> to trigger automatic live re-routing.
+          </p>
         </div>
 
-        <div class="space-y-2">
+        <div class="rounded-lg border border-zinc-200 dark:border-zinc-800 divide-y divide-zinc-200 dark:divide-zinc-800">
           <div
             v-for="h in hospitals.filter((x) => x.capabilities.ct_scan || x.capabilities.xray_ortho)"
             :key="h.id"
-            class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-black/35 border border-white/[0.06]"
+            class="flex items-center justify-between gap-3 px-3 py-2.5"
           >
             <div class="min-w-0">
-              <div class="text-xs font-semibold text-slate-100 truncate">{{ h.name }}</div>
-              <div class="text-[10px] text-slate-400 mt-0.5 flex items-center gap-1.5">
-                <span>{{ h.type }}</span>
-                <span>·</span>
-                <span v-if="h.capabilities.ct_scan" class="text-emerald-400 font-medium">CT · ICU · Blood</span>
-                <span v-else class="text-amber-300 font-medium">24x7 Ortho</span>
+              <div class="text-xs font-medium text-zinc-950 dark:text-zinc-50 truncate">
+                {{ h.name }}
+              </div>
+              <div class="text-[11px] text-zinc-500 dark:text-zinc-400">
+                {{ h.capabilities.ct_scan ? "CT · ICU · Blood Bank" : "24x7 Ortho (No CT)" }}
               </div>
             </div>
 
-            <div class="flex items-center p-0.5 rounded-lg bg-black/50 border border-white/[0.08] shrink-0">
+            <div class="inline-flex rounded-md bg-zinc-100 dark:bg-zinc-900 p-0.5 shrink-0">
               <button
                 @click="setLoad(h.id, 'GREEN')"
-                :class="h.load_status === 'GREEN' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'"
-                class="px-2 py-1 rounded-md text-[10px] font-bold transition"
+                :class="h.load_status === 'GREEN' ? 'bg-white dark:bg-zinc-950 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'"
+                class="rounded px-2 py-1 text-[11px] font-medium transition-all"
               >
                 OK
               </button>
               <button
                 @click="setLoad(h.id, 'BUSY')"
-                :class="h.load_status === 'BUSY' ? 'bg-amber-400 text-slate-950' : 'text-slate-400 hover:text-white'"
-                class="px-2 py-1 rounded-md text-[10px] font-bold transition"
+                :class="h.load_status === 'BUSY' ? 'bg-white dark:bg-zinc-950 text-amber-600 dark:text-amber-400 shadow-sm' : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'"
+                class="rounded px-2 py-1 text-[11px] font-medium transition-all"
               >
-                BUSY
+                Busy
               </button>
               <button
                 @click="setLoad(h.id, 'DIVERT')"
-                :class="h.load_status === 'DIVERT' ? 'bg-rose-500 text-white' : 'text-slate-400 hover:text-white'"
-                class="px-2 py-1 rounded-md text-[10px] font-bold transition"
+                :class="h.load_status === 'DIVERT' ? 'bg-red-600 text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'"
+                class="rounded px-2 py-1 text-[11px] font-medium transition-all"
               >
-                DIVERT
+                Divert
               </button>
             </div>
           </div>
